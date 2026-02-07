@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>Capsule vs Virus (Dr. Mario-like)</title>
+<style>
+  :root{
+    --bg:#0b0f17; --panel:#121a27; --line:#223049;
+    --text:#e7eefc; --muted:#9bb0d0;
+    --shadow:0 14px 34px rgba(0,0,0,.35); --r:18px;
+    --good:#34d399; --accent:#60a5fa; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--text);
+    font-family: system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans KR","맑은 고딕",sans-serif;
+    background:
+      radial-gradient(1200px 700px at 20% 0%, rgba(96,165,250,.25), transparent 60%),
+      radial-gradient(900px 600px at 90% 15%, rgba(52,211,153,.18), transparent 55%),
+      radial-gradient(900px 600px at 60% 100%, rgba(251,191,36,.12), transparent 55%),
+      var(--bg);
+    overscroll-behavior:none;
+    touch-action: manipulation;
+  }
+  .wrap{max-width:1100px; margin:0 auto; padding:14px}
+  header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0 12px}
+  .brand{display:flex; align-items:center; gap:10px}
+  .logo{
+    width:44px;height:44px;border-radius:14px;
+    background:linear-gradient(145deg, rgba(96,165,250,.9), rgba(52,211,153,.85));
+    display:grid; place-items:center; font-weight:900; box-shadow: var(--shadow);
+  }
+  h1{margin:0; font-size:18px}
+  .sub{font-size:12px; color:var(--muted); margin-top:2px}
+  .top{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+  button{
+    border:1px solid var(--line);
+    background: rgba(18,26,39,.78);
+    color:var(--text);
+    padding:10px 12px; border-radius:14px;
+    cursor:pointer; user-select:none;
+    transition:.15s transform,.15s filter;
+  }
+  button:hover{filter:brightness(1.06)}
+  button:active{transform:translateY(1px) scale(.99)}
+  .btn-accent{border-color: rgba(96,165,250,.55); background: linear-gradient(145deg, rgba(96,165,250,.35), rgba(18,26,39,.85))}
+  .btn-good{border-color: rgba(52,211,153,.55); background: linear-gradient(145deg, rgba(52,211,153,.28), rgba(18,26,39,.85))}
+  .btn-warn{border-color: rgba(251,191,36,.55); background: linear-gradient(145deg, rgba(251,191,36,.22), rgba(18,26,39,.85))}
+  .grid{display:grid; grid-template-columns: 1.15fr .85fr; gap:14px}
+  @media (max-width:980px){ .grid{grid-template-columns:1fr} }
+  .card{
+    background: linear-gradient(180deg, rgba(18,26,39,.92), rgba(15,22,34,.92));
+    border:1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: var(--shadow);
+    padding:12px;
+    overflow:hidden;
+  }
+  .row{display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start}
+  canvas{
+    width:100%;
+    max-width: 520px;
+    aspect-ratio: 8 / 16;
+    background: rgba(0,0,0,.16);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius: 16px;
+    display:block;
+    touch-action:none;
+  }
+  .side{flex:1; min-width:240px; display:flex; flex-direction:column; gap:10px}
+  .panel{
+    background: rgba(0,0,0,.16);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius: 16px;
+    padding:10px 12px;
+  }
+  .stats{display:grid; grid-template-columns: 1fr 1fr; gap:10px}
+  .stat{padding:10px 12px; border-radius:16px; background: rgba(0,0,0,.18); border:1px solid rgba(255,255,255,.06)}
+  .k{font-size:12px; color:var(--muted)}
+  .v{font-size:18px; font-weight:900; margin-top:4px}
+  .miniRow{display:flex; gap:10px; flex-wrap:wrap}
+  .miniCanvas{
+    width: 120px; height: 120px;
+    border-radius: 16px;
+    background: rgba(0,0,0,.16);
+    border:1px solid rgba(255,255,255,.08);
+    display:block;
+  }
+  .hint{font-size:12px; color:var(--muted); line-height:1.55}
+  .pad{
+    background: rgba(0,0,0,.16);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius: 16px;
+    padding:10px;
+  }
+  .pad b{display:block; font-size:12px; color:var(--muted); margin-bottom:8px}
+  .pad .btns{display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px}
+  .pad button{padding:12px 10px; font-weight:900}
+  .pad .wide{grid-column: span 3}
+  .toast{
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+    background: rgba(15,22,34,.92);
+    border:1px solid rgba(255,255,255,.10);
+    padding:10px 12px; border-radius:14px;
+    box-shadow: var(--shadow);
+    opacity:0; pointer-events:none;
+    transition:.2s opacity,.2s transform;
+    font-size:12px;
+    max-width:min(760px, calc(100vw - 30px));
+  }
+  .toast.on{opacity:1; transform:translateX(-50%) translateY(-2px)}
+  .pill{
+    font-size:12px; padding:6px 10px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.12);
+    background: rgba(0,0,0,.18);
+    color: var(--muted);
+    white-space:nowrap;
+  }
+  .row2{display:flex; gap:10px; flex-wrap:wrap}
+  a.link{color: rgba(96,165,250,.95); text-decoration:none}
+  a.link:hover{text-decoration:underline}
+  .log{
+    height: 360px; overflow:auto;
+    margin-top:10px;
+    white-space:pre-line;
+    color: rgba(231,238,252,.88);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">C</div>
+      <div>
+        <h1>캡슐 vs 바이러스</h1>
+        <div class="sub">캡슐 회전/낙하로 같은 색 4개를 지워 바이러스를 박멸!</div>
+      </div>
+    </div>
+    <div class="top">
+      <button class="btn-accent" id="btnStart">시작</button>
+      <button id="btnPause">일시정지</button>
+      <button class="btn-good" id="btnNew">새 게임</button>
+      <button class="btn-warn" id="btnResetBest">기록 초기화</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="row">
+        <canvas id="game" width="480" height="960" aria-label="capsule board"></canvas>
+
+        <div class="side">
+          <div class="panel">
+            <div class="stats">
+              <div class="stat"><div class="k">점수</div><div class="v" id="score">0</div></div>
+              <div class="stat"><div class="k">최고</div><div class="v" id="best">0</div></div>
+              <div class="stat"><div class="k">레벨</div><div class="v" id="level">1</div></div>
+              <div class="stat"><div class="k">남은 바이러스</div><div class="v" id="virLeft">0</div></div>
+            </div>
+            <div style="height:10px"></div>
+            <div class="row2">
+              <span class="pill" id="statePill">대기</span>
+              <span class="pill" id="speedPill">속도: -</span>
+              <a class="link pill" href="#" id="shareTip">게시글 링크 만들기</a>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="k" style="margin-bottom:6px">NEXT</div>
+            <canvas class="miniCanvas" id="next" width="120" height="120"></canvas>
+            <div class="hint" style="margin-top:10px">
+              키보드: ←/→ 이동 · ↑ 회전 · ↓ 소프트드롭 · <b>Space 하드드롭</b><br/>
+              P 일시정지 · R 재시작<br/>
+              목표: <b>바이러스 0</b> 만들면 클리어 → 다음 레벨!
+            </div>
+          </div>
+
+          <div class="pad">
+            <b>모바일/마우스 버튼</b>
+            <div class="btns">
+              <button id="btnLeft">←</button>
+              <button id="btnRotate">회전</button>
+              <button id="btnRight">→</button>
+              <button id="btnSoft">↓</button>
+              <button class="wide btn-accent" id="btnHard">하드드롭</button>
+              <button class="btn-good" id="btnRestart">R</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="hint">
+              • 정적 사이트(GitHub Pages)에서 바로 동작. 최고기록은 localStorage 저장.<br/>
+              • 원하면 “일일 시드”나 “온라인 랭킹”도 붙여줄 수 있어(별도 백엔드 필요/무료도 가능).
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px">
+        <div style="font-weight:900">플레이 로그</div>
+        <span class="pill" id="pillInfo">콤보/연쇄</span>
+      </div>
+      <div class="log" id="log"></div>
+    </aside>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ===== Board =====
+  const COLS = 8, ROWS = 16;
+  const CELL = 60; // internal size (canvas is 480x960)
+  const COLORS = ["R","B","Y"]; // red blue yellow
+  const COLOR_HEX = { R:"#fb7185", B:"#60a5fa", Y:"#fbbf24" };
+  const LS_KEY = "capsule_vs_virus_v1";
+
+  // scoring
+  const SCORE_VIRUS = 100;
+  const SCORE_BLOCK = 20; // capsule pieces also cleared
+  const CHAIN_MULT = [1, 2, 3, 4, 6, 8]; // cap at end
+  const DROP_SCORE_SOFT = 1;
+  const DROP_SCORE_HARD = 2;
+
+  // ===== DOM =====
+  const game = document.getElementById("game");
+  const ctx = game.getContext("2d");
+  const nextC = document.getElementById("next");
+  const nctx = nextC.getContext("2d");
+
+  const $ = (id)=>document.getElementById(id);
+  const scoreEl = $("score");
+  const bestEl = $("best");
+  const levelEl = $("level");
+  const virLeftEl = $("virLeft");
+  const statePill = $("statePill");
+  const speedPill = $("speedPill");
+  const logEl = $("log");
+  const toastEl = $("toast");
+  const pillInfo = $("pillInfo");
+
+  $("btnStart").addEventListener("click", ()=>start());
+  $("btnPause").addEventListener("click", ()=>togglePause());
+  $("btnNew").addEventListener("click", ()=>newGame(true));
+  $("btnResetBest").addEventListener("click", ()=>resetBest());
+
+  $("btnLeft").addEventListener("click", ()=>move(-1));
+  $("btnRight").addEventListener("click", ()=>move(1));
+  $("btnRotate").addEventListener("click", ()=>rotate());
+  $("btnSoft").addEventListener("click", ()=>softDrop());
+  $("btnHard").addEventListener("click", ()=>hardDrop());
+  $("btnRestart").addEventListener("click", ()=>newGame(true));
+
+  $("shareTip").addEventListener("click", (e)=>{
+    e.preventDefault();
+    toast("GitHub에 index.html 업로드 → Settings > Pages → main/root → 생성 링크를 게시글에 붙이면 끝");
+  });
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("on");
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(()=>toastEl.classList.remove("on"), 1700);
+  }
+  function log(msg){
+    const t = new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    const prev = logEl.textContent;
+    const next = `[${t}] ${msg}\n` + prev;
+    logEl.textContent = next.slice(0, 2400);
+  }
+
+  // ===== Save best =====
+  function loadSave(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return { best:0 };
+      const s = JSON.parse(raw);
+      return { best: Math.max(0, s.best|0) };
+    }catch(e){ return { best:0 }; }
+  }
+  function saveSave(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({best})); }catch(e){}
+  }
+  let { best } = loadSave();
+
+  // ===== Game State =====
+  // Cell content:
+  // { c:'R'|'B'|'Y', k:'V'|'C', id?:number, link?:{otherId:number} }
+  // k=V virus, k=C capsule half
+  let board;
+  let score=0, level=1;
+  let running=false, paused=false, over=false;
+  let fallMs=650, timer=0;
+  let lastTs=performance.now();
+
+  // current capsule: two blocks with id and orientation
+  let cur=null;
+  let next=null;
+  let idSeq=1;
+
+  // input hold (left/right/down repeat)
+  const keyState = new Map();
+
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+  function emptyBoard(){
+    return Array.from({length:ROWS}, ()=>Array(COLS).fill(null));
+  }
+
+  function randColor(){
+    return COLORS[(Math.random()*COLORS.length)|0];
+  }
+
+  function countViruses(){
+    let n=0;
+    for(let y=0;y<ROWS;y++){
+      for(let x=0;x<COLS;x++){
+        const cell = board[y][x];
+        if(cell && cell.k==="V") n++;
+      }
+    }
+    return n;
+  }
+
+  function difficultyFall(level){
+    return Math.max(110, 700 - (level-1)*55);
+  }
+
+  function placeVirusesForLevel(lv){
+    // virus count grows with level, capped
+    const target = clamp(10 + (lv-1)*4, 10, 42);
+    // keep top rows relatively empty
+    const minY = 5;
+    let placed = 0;
+    let tries = 0;
+
+    while(placed < target && tries < 2000){
+      tries++;
+      const x = (Math.random()*COLS)|0;
+      const y = minY + ((Math.random()*(ROWS-minY))|0);
+      if(board[y][x]) continue;
+
+      // avoid placing same color with 3 in a line already (too easy/too hard)
+      const c = randColor();
+      board[y][x] = { c, k:"V" };
+      placed++;
+    }
+    return target;
+  }
+
+  function makeCapsule(){
+    const c1 = randColor();
+    const c2 = randColor();
+    const id = idSeq++;
+    // orientation 0: horizontal (second is to the right)
+    return {
+      id,
+      x: 3,
+      y: 0,
+      ori: 0, // 0 horiz, 1 vert (second below)
+      a: { c:c1, id },
+      b: { c:c2, id }
+    };
+  }
+
+  function blocksOf(piece){
+    const x = piece.x, y = piece.y;
+    if(piece.ori === 0){
+      return [
+        { x:x, y:y, part:"a", c:piece.a.c, id:piece.id },
+        { x:x+1, y:y, part:"b", c:piece.b.c, id:piece.id }
+      ];
+    } else {
+      return [
+        { x:x, y:y, part:"a", c:piece.a.c, id:piece.id },
+        { x:x, y:y+1, part:"b", c:piece.b.c, id:piece.id }
+      ];
+    }
+  }
+
+  function inside(x,y){
+    return x>=0 && x<COLS && y>=0 && y<ROWS;
+  }
+
+  function validPiece(piece){
+    for(const b of blocksOf(piece)){
+      if(!inside(b.x, b.y)) return false;
+      if(board[b.y][b.x]) return false;
+    }
+    return true;
+  }
+
+  function lockPiece(){
+    // place two halves with link via id
+    const bs = blocksOf(cur);
+    for(const b of bs){
+      board[b.y][b.x] = { c:b.c, k:"C", id:cur.id };
+    }
+    cur = null;
+    resolveBoard(); // clear + gravity with chaining
+    spawnNext();
+  }
+
+  function spawnNext(){
+    cur = next || makeCapsule();
+    next = makeCapsule();
+    // spawn at top center; if blocked => game over
+    cur.x = 3; cur.y = 0; cur.ori = 0;
+    if(!validPiece(cur)){
+      onGameOver();
+    }
+  }
+
+  function onGameOver(){
+    over = true;
+    running = false;
+    paused = false;
+    statePill.textContent = "GAME OVER";
+    if(score > best){
+      best = score;
+      saveSave();
+      toast("최고기록 갱신!");
+      log(`최고기록 갱신: ${best}`);
+    } else log("게임 오버.");
+    renderHUD();
+  }
+
+  function onClearLevel(){
+    running = false;
+    paused = false;
+    statePill.textContent = "CLEAR!";
+    const bonus = 500 * level;
+    score += bonus;
+    toast(`클리어! 보너스 +${bonus}`);
+    log(`레벨 ${level} 클리어! 보너스 +${bonus}`);
+    renderHUD();
+
+    setTimeout(()=>{
+      level += 1;
+      startLevel(level);
+      toast(`레벨 ${level} 시작`);
+    }, 900);
+  }
+
+  function startLevel(lv){
+    board = emptyBoard();
+    fallMs = difficultyFall(lv);
+    timer = 0;
+    over = false;
+    paused = false;
+    running = false;
+
+    placeVirusesForLevel(lv);
+
+    cur = null;
+    next = makeCapsule();
+    spawnNext();
+
+    statePill.textContent = "대기";
+    renderHUD();
+    drawAll();
+    log(`레벨 ${lv} 준비 완료. 바이러스 제거 시작!`);
+  }
+
+  function newGame(hard){
+    score = 0;
+    level = 1;
+    idSeq = 1;
+    startLevel(1);
+    if(hard) log("새 게임 시작.");
+  }
+
+  function start(){
+    if(over) return;
+    if(!board) startLevel(level);
+    running = true;
+    paused = false;
+    statePill.textContent = "진행 중";
+    toast("시작!");
+  }
+
+  function togglePause(){
+    if(over) return;
+    if(!running){
+      start();
+      return;
+    }
+    paused = !paused;
+    statePill.textContent = paused ? "일시정지" : "진행 중";
+    toast(paused ? "일시정지" : "재개");
+  }
+
+  function resetBest(){
+    if(!confirm("최고 기록을 초기화할까요?")) return;
+    best = 0;
+    saveSave();
+    renderHUD();
+    toast("최고 기록 초기화");
+  }
+
+  // ===== Moves =====
+  function move(dx){
+    if(!running || paused || over) return;
+    const p = {...cur, x: cur.x + dx};
+    if(validPiece(p)) cur = p;
+  }
+
+  function rotate(){
+    if(!running || paused || over) return;
+    // rotate around 'a' block at (x,y)
+    // from horizontal -> vertical (b goes below a)
+    // from vertical -> horizontal (b goes right of a)
+    const p = {...cur, ori: cur.ori === 0 ? 1 : 0};
+
+    // wall kicks: try a few offsets
+    const tries = [
+      {x: p.x, y:p.y},
+      {x: p.x-1, y:p.y},
+      {x: p.x+1, y:p.y},
+      {x: p.x, y:p.y-1}
+    ];
+    for(const t of tries){
+      const q = {...p, x:t.x, y:t.y};
+      if(validPiece(q)){ cur = q; return; }
+    }
+  }
+
+  function softDrop(){
+    if(!running || paused || over) return;
+    const p = {...cur, y: cur.y + 1};
+    if(validPiece(p)){
+      cur = p;
+      score += DROP_SCORE_SOFT;
+    } else {
+      lockPiece();
+    }
+  }
+
+  function hardDrop(){
+    if(!running || paused || over) return;
+    let steps=0;
+    let p = {...cur};
+    while(true){
+      const q = {...p, y: p.y + 1};
+      if(validPiece(q)){ p=q; steps++; }
+      else break;
+    }
+    cur = p;
+    score += steps * DROP_SCORE_HARD;
+    lockPiece();
+  }
+
+  // ===== Clear & Gravity (Dr Mario-style) =====
+  function resolveBoard(){
+    // repeat: find clears -> remove -> apply gravity -> chain count
+    let chain = 0;
+    while(true){
+      const toClear = findClears();
+      if(toClear.length === 0) break;
+
+      chain++;
+      const mult = CHAIN_MULT[Math.min(chain-1, CHAIN_MULT.length-1)];
+
+      // score and remove
+      let virusCleared = 0;
+      for(const {x,y} of toClear){
+        const cell = board[y][x];
+        if(cell && cell.k === "V") virusCleared++;
+      }
+
+      // Remove and then break capsule links if half remains
+      for(const {x,y} of toClear){
+        board[y][x] = null;
+      }
+
+      // scoring
+      const totalCleared = toClear.length;
+      score += virusCleared * SCORE_VIRUS * mult;
+      score += (totalCleared - virusCleared) * SCORE_BLOCK * mult;
+
+      if(virusCleared > 0){
+        log(`연쇄 ${chain}! 바이러스 ${virusCleared}마리 제거 (x${mult})`);
+        pillInfo.textContent = `연쇄 ${chain} (x${mult})`;
+      } else {
+        log(`연쇄 ${chain}! 캡슐 정리 (x${mult})`);
+        pillInfo.textContent = `연쇄 ${chain} (x${mult})`;
+      }
+
+      // After removal, apply gravity repeatedly until stable
+      applyGravityUntilStable();
+    }
+
+    // Check level clear
+    if(countViruses() === 0){
+      onClearLevel();
+    }
+  }
+
+  function findClears(){
+    const marked = [];
+    const markSet = new Set();
+
+    function add(x,y){
+      const key = x + "," + y;
+      if(!markSet.has(key)){
+        markSet.add(key);
+        marked.push({x,y});
+      }
+    }
+
+    // horizontal scan
+    for(let y=0;y<ROWS;y++){
+      let x=0;
+      while(x<COLS){
+        const cell = board[y][x];
+        if(!cell){ x++; continue; }
+        const c = cell.c;
+        let x2 = x+1;
+        while(x2<COLS && board[y][x2] && board[y][x2].c === c) x2++;
+        const len = x2 - x;
+        if(len >= 4){
+          for(let k=x;k<x2;k++) add(k,y);
+        }
+        x = x2;
+      }
+    }
+    // vertical scan
+    for(let x=0;x<COLS;x++){
+      let y=0;
+      while(y<ROWS){
+        const cell = board[y][x];
+        if(!cell){ y++; continue; }
+        const c = cell.c;
+        let y2 = y+1;
+        while(y2<ROWS && board[y2][x] && board[y2][x].c === c) y2++;
+        const len = y2 - y;
+        if(len >= 4){
+          for(let k=y;k<y2;k++) add(x,k);
+        }
+        y = y2;
+      }
+    }
+    return marked;
+  }
+
+  function applyGravityUntilStable(){
+    // In Dr. Mario, capsules split when one half is removed; remaining half becomes single.
+    // Here, we treat every capsule half as independent for falling (simpler), which still feels correct.
+    // Gravity: scan bottom-up, drop any blocks until they land.
+    let moved = false;
+    do{
+      moved = false;
+      for(let y=ROWS-2;y>=0;y--){
+        for(let x=0;x<COLS;x++){
+          const cell = board[y][x];
+          if(!cell) continue;
+
+          // if below empty, fall one step
+          if(!board[y+1][x]){
+            board[y+1][x] = cell;
+            board[y][x] = null;
+            moved = true;
+          }
+        }
+      }
+    }while(moved);
+  }
+
+  // ===== Rendering =====
+  function clearCanvas(gctx, w, h){
+    gctx.clearRect(0,0,w,h);
+    gctx.fillStyle = "rgba(0,0,0,.10)";
+    gctx.fillRect(0,0,w,h);
+    // grid
+    gctx.strokeStyle = "rgba(255,255,255,.06)";
+    gctx.lineWidth = 1;
+    for(let x=0;x<=w;x+=CELL){
+      gctx.beginPath(); gctx.moveTo(x,0); gctx.lineTo(x,h); gctx.stroke();
+    }
+    for(let y=0;y<=h;y+=CELL){
+      gctx.beginPath(); gctx.moveTo(0,y); gctx.lineTo(w,y); gctx.stroke();
+    }
+  }
+
+  function drawCell(gctx, x, y, color, kind){
+    const px = x*CELL, py = y*CELL;
+    // base
+    gctx.fillStyle = color;
+    roundRect(gctx, px+3, py+3, CELL-6, CELL-6, 16, true, false);
+
+    // gloss
+    gctx.fillStyle = "rgba(255,255,255,.14)";
+    roundRect(gctx, px+10, py+8, CELL-20, (CELL-20)*0.42, 14, true, false);
+
+    // border
+    gctx.strokeStyle = "rgba(0,0,0,.30)";
+    gctx.lineWidth = 2;
+    roundRect(gctx, px+4, py+4, CELL-8, CELL-8, 16, false, true);
+
+    // kind marker
+    if(kind === "V"){
+      // little face
+      gctx.fillStyle = "rgba(0,0,0,.28)";
+      gctx.beginPath(); gctx.arc(px+CELL*0.38, py+CELL*0.52, 4, 0, Math.PI*2); gctx.fill();
+      gctx.beginPath(); gctx.arc(px+CELL*0.62, py+CELL*0.52, 4, 0, Math.PI*2); gctx.fill();
+      gctx.strokeStyle = "rgba(0,0,0,.30)";
+      gctx.lineWidth = 3;
+      gctx.beginPath(); gctx.arc(px+CELL*0.50, py+CELL*0.66, 10, 0.15*Math.PI, 0.85*Math.PI); gctx.stroke();
+    } else {
+      // capsule seam line
+      gctx.strokeStyle = "rgba(255,255,255,.22)";
+      gctx.lineWidth = 3;
+      gctx.beginPath();
+      gctx.moveTo(px+CELL*0.25, py+CELL*0.55);
+      gctx.lineTo(px+CELL*0.75, py+CELL*0.55);
+      gctx.stroke();
+    }
+  }
+
+  function roundRect(gctx, x,y,w,h,r,fill,stroke){
+    const rr = Math.min(r, w/2, h/2);
+    gctx.beginPath();
+    gctx.moveTo(x+rr,y);
+    gctx.arcTo(x+w,y, x+w,y+h, rr);
+    gctx.arcTo(x+w,y+h, x,y+h, rr);
+    gctx.arcTo(x,y+h, x,y, rr);
+    gctx.arcTo(x,y, x+w,y, rr);
+    gctx.closePath();
+    if(fill) gctx.fill();
+    if(stroke) gctx.stroke();
+  }
+
+  function drawBoard(){
+    clearCanvas(ctx, game.width, game.height);
+
+    // locked
+    for(let y=0;y<ROWS;y++){
+      for(let x=0;x<COLS;x++){
+        const cell = board[y][x];
+        if(cell){
+          drawCell(ctx, x, y, COLOR_HEX[cell.c], cell.k);
+        }
+      }
+    }
+
+    // current capsule (with ghost)
+    if(cur){
+      // ghost
+      const g = ghostPiece();
+      for(const b of blocksOf(g)){
+        ctx.globalAlpha = 0.25;
+        ctx.strokeStyle = COLOR_HEX[b.c];
+        ctx.lineWidth = 5;
+        const px=b.x*CELL, py=b.y*CELL;
+        roundRect(ctx, px+8, py+8, CELL-16, CELL-16, 14, false, true);
+        ctx.globalAlpha = 1;
+      }
+
+      // actual
+      for(const b of blocksOf(cur)){
+        drawCell(ctx, b.x, b.y, COLOR_HEX[b.c], "C");
+      }
+    }
+
+    // overlay pause/over/clear
+    if(paused || over || statePill.textContent === "CLEAR!"){
+      ctx.fillStyle = "rgba(0,0,0,.55)";
+      ctx.fillRect(0,0,game.width,game.height);
+      ctx.textAlign="center";
+      ctx.textBaseline="middle";
+      ctx.fillStyle="rgba(231,238,252,.92)";
+      ctx.font="900 56px system-ui, sans-serif";
+      const text = over ? "GAME OVER" : paused ? "PAUSED" : "CLEAR!";
+      ctx.fillText(text, game.width/2, game.height/2 - 10);
+      ctx.font="700 18px system-ui, sans-serif";
+      ctx.fillStyle="rgba(155,176,208,.95)";
+      ctx.fillText(over ? "새 게임 버튼으로 재시작" : paused ? "P 또는 버튼으로 재개" : "다음 레벨 준비 중…", game.width/2, game.height/2 + 48);
+      ctx.textAlign="start";
+      ctx.textBaseline="alphabetic";
+    }
+  }
+
+  function ghostPiece(){
+    let p = {...cur};
+    while(true){
+      const q = {...p, y: p.y + 1};
+      if(validPiece(q)) p = q;
+      else break;
+    }
+    return p;
+  }
+
+  function drawNext(){
+    // clear
+    nctx.clearRect(0,0,120,120);
+    nctx.fillStyle="rgba(0,0,0,.10)";
+    nctx.fillRect(0,0,120,120);
+
+    const piece = next;
+    if(!piece) return;
+
+    const cell = 24;
+    const offX = (120 - 4*cell)/2;
+    const offY = (120 - 4*cell)/2 + 10;
+
+    // show horizontal by default
+    const a = {x:1,y:1,c:piece.a.c};
+    const b = {x:2,y:1,c:piece.b.c};
+
+    for(const t of [a,b]){
+      nctx.fillStyle = COLOR_HEX[t.c];
+      nctx.globalAlpha = 0.95;
+      roundRect(nctx, offX+t.x*cell+2, offY+t.y*cell+2, cell-4, cell-4, 10, true, false);
+      nctx.globalAlpha = 0.55;
+      nctx.strokeStyle="rgba(255,255,255,.25)";
+      nctx.lineWidth=2;
+      roundRect(nctx, offX+t.x*cell+3, offY+t.y*cell+3, cell-6, cell-6, 10, false, true);
+      nctx.globalAlpha = 1;
+    }
+  }
+
+  function renderHUD(){
+    scoreEl.textContent = score|0;
+    bestEl.textContent = best|0;
+    levelEl.textContent = level|0;
+    virLeftEl.textContent = countViruses()|0;
+    speedPill.textContent = `속도: ${fallMs}ms`;
+  }
+
+  function drawAll(){
+    drawBoard();
+    drawNext();
+    renderHUD();
+  }
+
+  // ===== Main loop =====
+  function step(ts){
+    const dt = Math.min(0.05, Math.max(0, (ts - lastTs)/1000));
+    lastTs = ts;
+
+    if(running && !paused && !over){
+      handleHeldKeys();
+
+      timer += dt*1000;
+      if(timer >= fallMs){
+        timer -= fallMs;
+        // gravity step
+        const p = {...cur, y: cur.y + 1};
+        if(validPiece(p)) cur = p;
+        else lockPiece();
+      }
+    }
+
+    drawAll();
+    requestAnimationFrame(step);
+  }
+
+  function handleHeldKeys(){
+    // simple repeat left/right/down
+    const now = performance.now();
+    const rep = (key, firstDelay, repeatDelay, action) => {
+      const st = keyState.get(key);
+      if(!st || !st.down) return;
+      if(!st.didFirst){
+        action();
+        st.didFirst = true;
+        st.nextAt = now + firstDelay;
+      } else if(now >= st.nextAt){
+        action();
+        st.nextAt = now + repeatDelay;
+      }
+    };
+    rep("ArrowLeft", 170, 55, ()=>move(-1));
+    rep("ArrowRight",170, 55, ()=>move(1));
+    rep("ArrowDown", 0,  28, ()=>{ softDrop(); });
+  }
+
+  // ===== Keyboard =====
+  window.addEventListener("keydown", (e)=>{
+    if(["ArrowLeft","ArrowRight","ArrowDown","ArrowUp"," "].includes(e.key)) e.preventDefault();
+
+    if(e.key === "p" || e.key === "P"){ togglePause(); return; }
+    if(e.key === "r" || e.key === "R"){ newGame(true); start(); return; }
+
+    if(e.key === "ArrowUp"){ rotate(); return; }
+    if(e.key === " "){ hardDrop(); return; }
+
+    if(e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowDown"){
+      if(!keyState.has(e.key)) keyState.set(e.key, {down:false, didFirst:false, nextAt:0});
+      const st = keyState.get(e.key);
+      if(!st.down){
+        st.down = true;
+        st.didFirst = false;
+        st.nextAt = 0;
+      }
+    }
+  }, {passive:false});
+
+  window.addEventListener("keyup", (e)=>{
+    const st = keyState.get(e.key);
+    if(st){
+      st.down = false;
+      st.didFirst = false;
+      st.nextAt = 0;
+    }
+  });
+
+  // ===== Touch swipe/tap on board =====
+  let touchStart = null;
+  game.addEventListener("pointerdown", (e)=>{
+    if(e.pointerType === "mouse") return;
+    game.setPointerCapture(e.pointerId);
+    touchStart = {x:e.clientX, y:e.clientY, t:performance.now(), moved:false};
+  });
+  game.addEventListener("pointermove", (e)=>{
+    if(!touchStart) return;
+    let dx = e.clientX - touchStart.x;
+    let dy = e.clientY - touchStart.y;
+    if(Math.abs(dx) > 18 || Math.abs(dy) > 18) touchStart.moved = true;
+
+    if(Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy)){
+      if(dx > 0) move(1); else move(-1);
+      touchStart.x = e.clientX;
+    }
+    if(dy > 28 && Math.abs(dy) > Math.abs(dx)){
+      softDrop();
+      touchStart.y = e.clientY;
+    }
+  });
+  game.addEventListener("pointerup", (e)=>{
+    if(!touchStart) return;
+    const dy = e.clientY - touchStart.y;
+    const dt = performance.now() - touchStart.t;
+    if(!touchStart.moved && dt < 250){
+      rotate();
+    } else {
+      if(dy > 120) hardDrop();
+    }
+    touchStart = null;
+  });
+
+  // ===== Init =====
+  bestEl.textContent = best|0;
+  newGame(true);
+  log("대기 중. 시작 버튼 또는 키보드로 플레이 가능.");
+  requestAnimationFrame(step);
+
+})();
+</script>
+</body>
+</html>
